@@ -1,0 +1,317 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eaglercraft | Loading</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+    --grass: #65a832;
+    --grass-dark: #427c25;
+    --dirt: #795333;
+    --stone: #555555;
+    --background: #151515;
+}
+
+/* Reset */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    font-family: 'Press Start 2P', monospace;
+}
+
+/* Game iframe */
+#game {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: #000;
+}
+
+/* Fullscreen loading overlay */
+#loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background:
+        radial-gradient(ellipse at center, #292929 0%, #171717 70%, #101010 100%);
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+#loader.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Subtle pixel texture */
+#loader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.07;
+    pointer-events: none;
+    background-image:
+        linear-gradient(90deg, #fff 1px, transparent 1px),
+        linear-gradient(#fff 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+
+/* Main content */
+.content {
+    position: relative;
+    width: min(440px, 85%);
+    text-align: center;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+}
+
+/* Minecraft block logo */
+.logo {
+    width: 76px;
+    height: 76px;
+    margin-bottom: 35px;
+    position: relative;
+    transform: rotate(-8deg);
+    image-rendering: pixelated;
+    background:
+        linear-gradient(135deg, #79c841 0 35%, #4d912b 35% 50%, transparent 50%),
+        linear-gradient(45deg, #795333 0 50%, #a87949 50%);
+    border: 5px solid #252525;
+    box-shadow: 5px 5px 0 #080808;
+}
+
+.logo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, transparent 45%, #0002 45% 55%, transparent 55%);
+}
+
+/* Title */
+.title {
+    color: #fff;
+    font-size: clamp(14px, 3vw, 19px);
+    line-height: 1.8;
+    text-shadow: 3px 3px 0 #333;
+    margin-bottom: 13px;
+}
+
+.subtitle {
+    color: #999;
+    font-size: 8px;
+    letter-spacing: 1px;
+    margin-bottom: 48px;
+}
+
+/* Spinner */
+.spinner {
+    width: 38px;
+    height: 38px;
+    border: 5px solid #333;
+    border-top-color: var(--grass);
+    border-right-color: var(--grass-dark);
+    animation: spin 0.9s steps(8) infinite;
+    margin-bottom: 27px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Loading text */
+.loading-text {
+    color: #ccc;
+    font-size: 9px;
+    margin-bottom: 16px;
+    min-height: 14px;
+}
+
+/* Progress bar */
+.progress-container {
+    width: 100%;
+    height: 18px;
+    background: #292929;
+    border: 3px solid #080808;
+    box-shadow: 0 0 0 2px #555;
+    overflow: hidden;
+}
+
+.progress {
+    width: 0%;
+    height: 100%;
+    background: repeating-linear-gradient(
+        90deg,
+        #65a832 0px,
+        #65a832 12px,
+        #78bf40 12px,
+        #78bf40 24px
+    );
+    transition: width 0.1s linear;
+}
+
+/* Percentage */
+.percentage {
+    color: #888;
+    font-size: 8px;
+    margin-top: 16px;
+}
+
+/* Bottom caption */
+.footer {
+    position: absolute;
+    bottom: 28px;
+    color: #555;
+    font-size: 7px;
+    letter-spacing: 1px;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .logo {
+        width: 64px;
+        height: 64px;
+    }
+
+    .subtitle {
+        font-size: 7px;
+    }
+
+    .footer {
+        font-size: 6px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Game iframe -->
+<iframe
+    id="game"
+    src="game.html"
+    allow="fullscreen; gamepad"
+    allowfullscreen>
+</iframe>
+
+<!-- Loading overlay -->
+<div id="loader">
+
+    <div class="content">
+
+        <div class="logo"></div>
+
+        <div class="title">EAGLERCRAFT</div>
+        <div class="subtitle">MINECRAFT IN YOUR BROWSER</div>
+
+        <div class="spinner"></div>
+
+        <div class="loading-text" id="loadingText">
+            GENERATING WORLD...
+        </div>
+
+        <div class="progress-container">
+            <div class="progress" id="progress"></div>
+        </div>
+
+        <div class="percentage" id="percentage">0%</div>
+
+    </div>
+
+    <div class="footer">
+        LOADING GAME ASSETS
+    </div>
+
+</div>
+
+<script>
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
+// Adjust the loading duration here (milliseconds).
+// 15000 = exactly 15 seconds.
+const DURATION = 10000;
+
+// ==========================================
+// LOADING LOGIC
+// ==========================================
+
+const loader = document.getElementById("loader");
+const progress = document.getElementById("progress");
+const percentage = document.getElementById("percentage");
+const loadingText = document.getElementById("loadingText");
+
+const startTime = performance.now();
+
+const messages = [
+    "GENERATING WORLD...",
+    "LOADING TERRAIN...",
+    "PREPARING CHUNKS...",
+    "LOADING TEXTURES...",
+    "INITIALIZING GAME...",
+    "ALMOST READY..."
+];
+
+let messageIndex = 0;
+
+const messageInterval = setInterval(() => {
+    messageIndex = (messageIndex + 1) % messages.length;
+    loadingText.textContent = messages[messageIndex];
+}, 2400);
+
+function updateLoader(now) {
+    const elapsed = now - startTime;
+    const percentageValue = Math.min(
+        (elapsed / DURATION) * 100,
+        100
+    );
+
+    progress.style.width = percentageValue + "%";
+    percentage.textContent = Math.floor(percentageValue) + "%";
+
+    if (elapsed < DURATION) {
+        requestAnimationFrame(updateLoader);
+    } else {
+        // Ensure the final state is exactly 100%.
+        progress.style.width = "100%";
+        percentage.textContent = "100%";
+        loadingText.textContent = "WORLD READY!";
+
+        clearInterval(messageInterval);
+
+        // Hide overlay after 15 seconds.
+        loader.classList.add("hide");
+
+        // Remove overlay from the page after transition.
+        setTimeout(() => {
+            loader.remove();
+        }, 850);
+    }
+}
+
+requestAnimationFrame(updateLoader);
+</script>
+
+</body>
+</html>
